@@ -798,6 +798,169 @@
 }
 
 /* ------------------------------------------------------------------ *
+ * Mur de réalisations (/demo).
+ *
+ * Même mécanique que les bandes de facteurs : deux rails identiques
+ * translatés ensemble de la largeur d'un rail, la boucle est donc
+ * invisible. Les écarts sont ici ceux de cartes, pas de pastilles, et
+ * la bande déborde de la grille — le fondu latéral est plus large pour
+ * que les cartes entrent et sortent au lieu d'être coupées net.
+ * ------------------------------------------------------------------ */
+.site-wall {
+  display: flex;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 11%,
+    #000 89%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 11%,
+    #000 89%,
+    transparent
+  );
+}
+
+.site-wall-track {
+  display: flex;
+  width: max-content;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--wall-gap);
+  padding-right: var(--wall-gap);
+  will-change: transform;
+  /* Le retard négatif fait démarrer chaque rangée au milieu de son
+     trajet plutôt qu'à la case départ : à l'arrivée sur la page, les
+     trois bandes sont déjà désaccordées. */
+  animation: marquee-to-left var(--wall-duration, 74s) linear
+    var(--wall-delay, 0s) infinite;
+}
+
+.site-wall-track[data-direction="right"] {
+  animation-name: marquee-to-right;
+}
+
+/* La rangée survolée s'arrête : on lit la carte qu'on vise. */
+.site-wall:hover .site-wall-track,
+.site-wall:focus-within .site-wall-track {
+  animation-play-state: paused;
+}
+
+/* ---- La carte : une fenêtre de navigateur ------------------------- */
+.site-card {
+  display: block;
+  width: var(--card-w);
+  flex-shrink: 0;
+}
+
+.site-card-frame {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background-color: var(--color-page);
+  /* Ombre beige et basse : la carte se pose sur la nappe, elle ne
+     flotte pas au-dessus d'elle. */
+  box-shadow:
+    0 1px 2px rgba(101, 84, 51, 0.06),
+    0 10px 26px -12px rgba(101, 84, 51, 0.28);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease;
+}
+
+.site-card:hover .site-card-frame,
+.site-card:focus-visible .site-card-frame {
+  transform: translateY(-6px);
+  border-color: #cfc6ae;
+  box-shadow:
+    0 2px 4px rgba(101, 84, 51, 0.08),
+    0 22px 40px -16px rgba(101, 84, 51, 0.38);
+}
+
+/* Barre de titre : trois pastilles et le nom de domaine. */
+.site-card-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+  background-color: var(--color-panel);
+  padding: 0.5rem 0.7rem;
+}
+
+.site-card-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #cbc0a6;
+}
+
+.site-card-shot {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: var(--color-panel);
+}
+
+.site-card-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* « Voir le site » — posé sur la capture, révélé au survol. */
+.site-card-cue {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(20, 23, 26, 0.3);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.site-card:hover .site-card-cue,
+.site-card:focus-visible .site-card-cue {
+  opacity: 1;
+}
+
+.site-card-cue span {
+  border-radius: 9999px;
+  background-color: var(--color-page);
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-ink);
+  transform: translateY(6px);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-card:hover .site-card-cue span,
+.site-card:focus-visible .site-card-cue span {
+  transform: translateY(0);
+}
+
+/* ---- La pièce centrale -------------------------------------------- */
+.site-card-feature {
+  width: calc(var(--card-w) * 1.25);
+}
+
+.site-card-feature .site-card-frame {
+  rotate: -2deg;
+}
+
+.site-card-feature:hover .site-card-frame,
+.site-card-feature:focus-visible .site-card-frame {
+  rotate: -2deg;
+}
+
+/* ------------------------------------------------------------------ *
  * prefers-reduced-motion — neutralise animations CSS et scroll doux.
  * Les animations Framer Motion sont gérées par <MotionConfig
  * reducedMotion="user"> et par useReducedMotion() dans les composants
@@ -820,7 +983,9 @@
   /* Les bandes défilantes n'ont plus de mouvement : on les fige au
      début de la liste plutôt qu'à la fin du trajet. */
   .marquee-track,
-  .marquee-track[data-direction="right"] {
+  .marquee-track[data-direction="right"],
+  .site-wall-track,
+  .site-wall-track[data-direction="right"] {
     animation: none !important;
     transform: none !important;
   }
