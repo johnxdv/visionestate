@@ -1070,10 +1070,6 @@
   letter-spacing: -0.035em;
 }
 
-.demo-title-line {
-  display: block;
-}
-
 @supports (-webkit-background-clip: text) or (background-clip: text) {
   .demo-title.hero-title-live {
     background-size: 100% 100%;

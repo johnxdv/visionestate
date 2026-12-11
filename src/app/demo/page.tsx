@@ -38,11 +38,8 @@ export default function DemoPage() {
         {/* La phrase ouvre la page, et les sites viennent juste en
             dessous : rien entre les deux, pas d'en-tête à franchir. */}
         <h1 className="demo-title hero-title-live">
-          <span className="demo-title-line">
-            L’excellence{" "}
-            <span className="demo-title-glow">sur mesure,</span>
-          </span>
-          <span className="demo-title-line">pensée pour demain.</span>
+          Ils nous ont fait{" "}
+          <span className="demo-title-glow">confiance</span>
         </h1>
 
         <section aria-label="Sites livrés" className="shell relative">
