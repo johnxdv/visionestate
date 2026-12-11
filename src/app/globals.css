@@ -1109,6 +1109,39 @@
 
 
 /* ------------------------------------------------------------------ *
+ * Points de suite, entre la grille et le bloc de fin.
+ *
+ * Ils tiennent lieu de « et d'autres encore » : la liste ne s'arrête
+ * pas, on ne la déroule simplement pas en entier. L'opacité décroît
+ * d'un point à l'autre, comme une énumération qui s'éloigne.
+ * ------------------------------------------------------------------ */
+.demo-more {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-block: clamp(44px, 7vh, 72px);
+}
+
+.demo-more span {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--color-ink);
+}
+
+.demo-more span:nth-child(1) {
+  opacity: 0.3;
+}
+
+.demo-more span:nth-child(2) {
+  opacity: 0.2;
+}
+
+.demo-more span:nth-child(3) {
+  opacity: 0.12;
+}
+
+/* ------------------------------------------------------------------ *
  * prefers-reduced-motion — neutralise animations CSS et scroll doux.
  * Les animations Framer Motion sont gérées par <MotionConfig
  * reducedMotion="user"> et par useReducedMotion() dans les composants

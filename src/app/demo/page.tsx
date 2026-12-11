@@ -49,7 +49,14 @@ export default function DemoPage() {
           <DemoWall />
         </section>
 
-        <section className="shell pb-20 pt-16 text-center sm:pb-28 sm:pt-20">
+        {/* La liste s'arrête là, pas les réalisations. */}
+        <div className="demo-more" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+
+        <section className="shell pb-20 text-center sm:pb-28">
           <p className="mx-auto max-w-[24ch] text-balance font-display text-[clamp(1.5rem,3.2vw,2.3rem)] font-extrabold leading-[1.12] tracking-[-0.03em] text-ink">
             Le prochain site, c’est le vôtre.
           </p>
