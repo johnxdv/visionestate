@@ -6,14 +6,21 @@ import { cn } from "@/lib/cn";
  * Seul `transform` est animé — le flou est rasterisé une fois.
  *
  * `density="light"` retire la troisième masse sous 640 px. Les pages
- * longues et chargées en images — /demo et son mur de captures — n'ont
- * pas de quoi payer trois flous de 52 px sur un téléphone. L'accueil
- * garde `full` : son apparence ne change pas.
+ * longues et chargées en images — /demo et ses captures — n'ont pas de
+ * quoi payer trois flous de 52 px sur un téléphone. L'accueil garde
+ * `full` : son apparence ne change pas.
+ *
+ * `waves` ajoute la nappe verte, jusqu'ici réservée à la carte du
+ * tableau de bord. Sur /demo elle passe en fond de page : les dalles
+ * de verre ne montrent que ce qui court derrière elles, et du beige
+ * seul donnerait un verre terne. L'accueil ne la demande pas.
  */
 export function BackgroundBlobs({
   density = "full",
+  waves = false,
 }: {
   density?: "full" | "light";
+  waves?: boolean;
 }) {
   return (
     <div
@@ -28,6 +35,14 @@ export function BackgroundBlobs({
           density === "light" && "hidden sm:block",
         )}
       />
+
+      {waves ? (
+        <>
+          <div className="ve-wave ve-wave-1 -left-[10vw] top-[10vh] h-[42vh] w-[38vw] bg-[#7FC8A0] opacity-[0.18]" />
+          <div className="ve-wave ve-wave-2 right-[2vw] top-[42vh] h-[46vh] w-[32vw] bg-[#5FBF97] opacity-[0.14]" />
+          <div className="ve-wave ve-wave-3 bottom-[-12vh] left-[28vw] h-[40vh] w-[36vw] bg-[#A8DCBE] opacity-[0.2]" />
+        </>
+      ) : null}
 
       {/* Au-dessus des blobs : la trame reste lisible là où le beige
           s'épaissit. */}

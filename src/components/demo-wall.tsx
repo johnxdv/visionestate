@@ -1,201 +1,192 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import Image from "next/image";
 import { DEMO_SITES, displayDomain, type DemoSite } from "@/data/demo-sites";
-import { cn } from "@/lib/cn";
 
 /* ------------------------------------------------------------------ *
- * Le mur : trois rangées de fenêtres de navigateur qui défilent en
- * boucle, en sens alternés.
+ * Les réalisations : une grille de deux colonnes de dalles de verre.
  *
- * Tout est en CSS — `transform` sur un rail, rien d'autre. Pas de
- * librairie d'animation et pas d'iframe : sept pages tierces chargées
- * en direct coûteraient plus cher que l'accueil entier, et seraient à
- * la merci de leurs propres scripts.
+ * Chaque site n'est rendu qu'une fois — plus de rail, plus de copie de
+ * boucle. Les cartes flottent, se penchent vers le curseur et
+ * apparaissent au scroll.
+ *
+ * Les trois mouvements vivent sur trois éléments emboîtés, et c'est la
+ * seule raison de cet empilement : `transform` n'est pas cumulatif,
+ * deux animations sur le même nœud s'écrasent. De l'extérieur vers
+ * l'intérieur — apparition, perspective du survol, flottement.
  * ------------------------------------------------------------------ */
 
 /**
- * Chaque rangée part à un index différent de la liste, et celle du
- * milieu la remonte à l'envers. C'est ce qui fait l'effet d'abondance :
- * sans ce décalage, les trois rangées afficheraient la même séquence et
- * un même site se retrouverait aligné avec lui-même.
+ * Durées entre 7,5 et 10,5 s et retards négatifs : deux cartes ne
+ * montent jamais ensemble. Les valeurs sont figées plutôt que tirées
+ * au hasard — un rendu serveur et un rendu client doivent tomber
+ * d'accord.
  */
-function arrange(sites: DemoSite[], offset: number, reversed: boolean) {
-  const ordered = reversed ? [...sites].reverse() : sites;
-  const start = offset % ordered.length;
-  return [...ordered.slice(start), ...ordered.slice(0, start)];
-}
+const FLOAT = [
+  { duration: "9.4s", delay: "-1.2s", tilt: "0.35deg" },
+  { duration: "8.1s", delay: "-4.6s", tilt: "-0.3deg" },
+  { duration: "10.2s", delay: "-2.9s", tilt: "0.28deg" },
+  { duration: "7.6s", delay: "-6.1s", tilt: "-0.35deg" },
+  { duration: "9.9s", delay: "-0.4s", tilt: "0.32deg" },
+  { duration: "8.7s", delay: "-5.3s", tilt: "-0.26deg" },
+  { duration: "10.5s", delay: "-3.7s", tilt: "0.3deg" },
+];
 
-/**
- * `delay` est négatif : chaque rangée entre en scène au milieu de son
- * trajet. Sans lui, les trois partent alignées et la pièce centrale se
- * retrouve empilée sur elle-même au chargement — précisément ce que le
- * décalage des ordres cherche à éviter.
- *
- * Les offsets sont choisis pour que la carte d'ami tombe à un rang
- * différent dans chaque rangée (5e, 7e, 3e).
- */
-const ROWS = [
-  {
-    offset: 0,
-    reversed: false,
-    direction: "left",
-    duration: "68s",
-    delay: "0s",
-    shift: "0px",
-  },
-  {
-    offset: 3,
-    reversed: true,
-    direction: "right",
-    duration: "86s",
-    delay: "-31s",
-    shift: "14px",
-  },
-  {
-    offset: 2,
-    reversed: false,
-    direction: "left",
-    duration: "74s",
-    delay: "-49s",
-    shift: "-8px",
-  },
-] as const;
+/** Inclinaison maximale vers le curseur. */
+const MAX_TILT_DEG = 5;
 
 function Card({
   site,
-  /** Rangée visible au chargement : ses images ne sont pas différées. */
+  index,
+  /** Les deux premières cartes sont au-dessus de la ligne de flottaison. */
   eager,
-  /** Copie de boucle : muette pour les lecteurs d'écran, hors tabulation. */
-  duplicate,
 }: {
   site: DemoSite;
-  eager: boolean;
-  duplicate: boolean;
-}) {
-  return (
-    <a
-      href={site.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      tabIndex={duplicate ? -1 : undefined}
-      aria-hidden={duplicate || undefined}
-      className={cn("site-card group", site.feature && "site-card-feature")}
-    >
-      <figure className="site-card-frame">
-        <div className="site-card-bar">
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className="site-card-dot" />
-            <span className="site-card-dot" />
-            <span className="site-card-dot" />
-          </span>
-          <span className="truncate rounded-pill border border-line bg-page/70 px-2.5 py-1 text-[0.68rem] leading-none text-muted">
-            {displayDomain(site.url)}
-          </span>
-        </div>
-
-        <div className="site-card-shot">
-          {/* Dimensions déclarées : la place de l'image est réservée
-              avant son arrivée, la rangée ne sursaute pas. `sizes` les
-              borne à la largeur réelle d'une carte — sans lui, les
-              1600 px de la capture partiraient sur le réseau. */}
-          <Image
-            src={site.image}
-            alt={duplicate ? "" : site.alt}
-            width={1600}
-            height={1000}
-            sizes="(min-width: 768px) 650px, 360px"
-            priority={eager}
-            loading={eager ? "eager" : "lazy"}
-          />
-          <span className="site-card-cue" aria-hidden="true">
-            <span>Voir le site</span>
-          </span>
-        </div>
-      </figure>
-
-      <figcaption className="mt-2.5 flex items-baseline gap-2 px-0.5 text-[0.78rem] leading-tight">
-        <span className="truncate font-medium text-ink">{site.name}</span>
-        <span className="shrink-0 text-muted/80">{site.city}</span>
-      </figcaption>
-    </a>
-  );
-}
-
-function Row({
-  sites,
-  direction,
-  duration,
-  delay,
-  shift,
-  eager,
-}: {
-  sites: DemoSite[];
-  direction: "left" | "right";
-  duration: string;
-  /** Retard négatif : la rangée démarre au milieu de son trajet. */
-  delay: string;
-  /** Léger décalage vertical : les rangées ne sont pas sur une grille. */
-  shift: string;
+  index: number;
   eager: boolean;
 }) {
+  const glassRef = useRef<HTMLAnchorElement>(null);
+  const float = FLOAT[index % FLOAT.length];
+
   const style = {
-    "--wall-duration": duration,
-    "--wall-delay": delay,
+    "--demo-delay": `${(index % 2) * 90}ms`,
+    "--demo-float-duration": float.duration,
+    "--demo-float-delay": float.delay,
+    "--demo-float-tilt": float.tilt,
   } as CSSProperties;
 
-  const track = (duplicate: boolean) => (
-    <div
-      className="site-wall-track"
-      data-direction={direction}
-      style={style}
-      aria-hidden={duplicate || undefined}
-    >
-      {sites.map((site) => (
-        <Card
-          key={`${site.slug}-${duplicate ? "copy" : "lead"}`}
-          site={site}
-          eager={eager}
-          duplicate={duplicate}
-        />
-      ))}
-    </div>
-  );
+  function handleMove(event: MouseEvent<HTMLDivElement>) {
+    const glass = glassRef.current;
+    if (!glass) return;
+
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+
+    glass.style.transform =
+      `rotateY(${((x - 0.5) * 2 * MAX_TILT_DEG).toFixed(2)}deg) ` +
+      `rotateX(${((0.5 - y) * 2 * MAX_TILT_DEG).toFixed(2)}deg) scale(1.015)`;
+
+    // Le halo suit le curseur : le pseudo-élément lit ces deux
+    // variables, sa définition ne bouge pas.
+    glass.style.setProperty("--demo-mx", `${(x * 100).toFixed(1)}%`);
+    glass.style.setProperty("--demo-my", `${(y * 100).toFixed(1)}%`);
+  }
+
+  function handleLeave() {
+    const glass = glassRef.current;
+    if (!glass) return;
+    glass.style.transform = "";
+  }
 
   return (
-    <div className="site-wall" style={{ transform: `translateY(${shift})` }}>
-      {track(false)}
-      {track(true)}
+    <div className="demo-card" style={style} data-demo-card>
+      <div
+        className="demo-card-tilt"
+        onMouseMove={handleMove}
+        onMouseLeave={handleLeave}
+      >
+        <div className="demo-card-float">
+          <a
+            ref={glassRef}
+            href={site.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="demo-glass"
+          >
+            <figure className="demo-frame">
+              <div className="demo-bar">
+                <span className="flex gap-1.5" aria-hidden="true">
+                  <span className="demo-dot" />
+                  <span className="demo-dot" />
+                  <span className="demo-dot" />
+                </span>
+                <span className="truncate rounded-pill border border-line bg-page/70 px-2.5 py-1 text-[0.68rem] leading-none text-muted">
+                  {displayDomain(site.url)}
+                </span>
+              </div>
+
+              <div className="demo-shot">
+                <Image
+                  src={site.image}
+                  alt={site.alt}
+                  width={1600}
+                  height={1000}
+                  sizes="(min-width: 640px) 560px, 92vw"
+                  priority={eager}
+                  loading={eager ? "eager" : "lazy"}
+                />
+                <span className="demo-cue" aria-hidden="true">
+                  <span>Voir le site</span>
+                </span>
+              </div>
+
+              <figcaption className="flex items-baseline gap-2 px-3.5 py-2.5 text-[0.78rem] leading-tight">
+                <span className="truncate font-medium text-ink">
+                  {site.name}
+                </span>
+                <span className="shrink-0 text-muted/80">{site.city}</span>
+              </figcaption>
+            </figure>
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
 
 export function DemoWall() {
+  const gridRef = useRef<HTMLDivElement>(null);
   const sites = DEMO_SITES.filter((site) => site.visible);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const cards = [...grid.querySelectorAll<HTMLElement>("[data-demo-card]")];
+
+    // Mouvement réduit : les cartes sont posées tout de suite, sans
+    // observateur ni transition.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const card of cards) card.dataset.shown = "true";
+      return;
+    }
+
+    // Les entrées ne servent que de déclencheur : à chaque réveil on
+    // balaie les cartes restantes et on montre toutes celles qui ont
+    // atteint la ligne de déclenchement, pas seulement celles que
+    // l'observateur signale.
+    //
+    // Un saut de défilement — ancre, touche Fin, molette rapide — fait
+    // passer une carte de « sous l'écran » à « au-dessus » sans jamais
+    // croiser la fenêtre : son ratio reste à zéro, l'observateur ne
+    // signale rien, et la carte resterait transparente pour de bon.
+    const observer = new IntersectionObserver(
+      () => {
+        const line = window.innerHeight * 0.88;
+        for (const card of cards) {
+          if (card.dataset.shown === "true") continue;
+          if (card.getBoundingClientRect().top >= line) continue;
+          card.dataset.shown = "true";
+          // Une seule fois : la carte ne rejoue pas en remontant.
+          observer.unobserve(card);
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.1 },
+    );
+
+    for (const card of cards) observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
-      // Les mesures des cartes et des écarts vivent ici : une seule
-      // valeur à régler par palier, que la carte soit normale ou
-      // agrandie.
-      className="flex flex-col gap-5 [--card-w:280px] [--wall-gap:1rem] sm:[--card-w:360px] md:gap-7 md:[--card-w:clamp(420px,32vw,520px)] md:[--wall-gap:1.5rem]"
+      ref={gridRef}
+      className="demo-grid [--demo-gap-x:40px] lg:[--demo-gap-x:48px]"
     >
-      {ROWS.map((row, index) => (
-        <div
-          key={index}
-          // Trois rangées sur desktop, deux sur mobile. La troisième
-          // est masquée sous md ; ses images étant en `lazy`, elles ne
-          // sont pas téléchargées tant que la rangée ne s'affiche pas.
-          className={index === 2 ? "hidden md:block" : undefined}
-        >
-          <Row
-            sites={arrange(sites, row.offset, row.reversed)}
-            direction={row.direction}
-            duration={row.duration}
-            delay={row.delay}
-            shift={row.shift}
-            eager={index === 0}
-          />
-        </div>
+      {sites.map((site, index) => (
+        <Card key={site.slug} site={site} index={index} eager={index < 2} />
       ))}
     </div>
   );

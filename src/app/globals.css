@@ -45,8 +45,11 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* les blobs sont en position fixed : rien ne doit déborder en X */
-    overflow-x: hidden;
+    /* Les blobs sont en position fixed : rien ne doit déborder en X.
+       `clip` et non `hidden` : `hidden` fait du body un conteneur de
+       défilement, ce qui casse le `position: sticky` de l'intro de
+       /demo. `clip` coupe sans créer ce conteneur. */
+    overflow-x: clip;
   }
 
   ::selection {
@@ -798,139 +801,211 @@
 }
 
 /* ------------------------------------------------------------------ *
- * Mur de réalisations (/demo).
+ * Réalisations (/demo) — dalles de verre.
  *
- * Même mécanique que les bandes de facteurs : deux rails identiques
- * translatés ensemble de la largeur d'un rail, la boucle est donc
- * invisible. Les écarts sont ici ceux de cartes, pas de pastilles, et
- * la bande déborde de la grille — le fondu latéral est plus large pour
- * que les cartes entrent et sortent au lieu d'être coupées net.
+ * Chaque site est une plaque translucide dans laquelle le faux
+ * navigateur est posé. Le verre n'existe que par ce qu'il laisse
+ * passer : la nappe d'orbes et les ondes vertes courent derrière
+ * toute la page, c'est elle qu'on voit à travers.
+ *
+ * Trois couches de transformation, chacune sur son propre élément,
+ * sinon elles s'écrasent : le flottement sur la dalle, l'inclinaison
+ * au curseur sur l'enfant, l'apparition au scroll sur le parent.
  * ------------------------------------------------------------------ */
-.site-wall {
-  display: flex;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 11%,
-    #000 89%,
-    transparent
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 11%,
-    #000 89%,
-    transparent
-  );
+.demo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 56px var(--demo-gap-x);
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
 }
 
-.site-wall-track {
-  display: flex;
-  width: max-content;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--wall-gap);
-  padding-right: var(--wall-gap);
-  will-change: transform;
-  /* Le retard négatif fait démarrer chaque rangée au milieu de son
-     trajet plutôt qu'à la case départ : à l'arrivée sur la page, les
-     trois bandes sont déjà désaccordées. */
-  animation: marquee-to-left var(--wall-duration, 74s) linear
-    var(--wall-delay, 0s) infinite;
+@media (min-width: 640px) {
+  .demo-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Nombre impair de cartes : la dernière prend les deux colonnes,
+     centrée, mais garde la largeur d'une seule. La règle ne connaît
+     pas le nombre de sites — elle tient quel que soit le nombre de
+     `visible`. */
+  .demo-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - var(--demo-gap-x)) / 2);
+  }
 }
 
-.site-wall-track[data-direction="right"] {
-  animation-name: marquee-to-right;
-}
-
-/* La rangée survolée s'arrête : on lit la carte qu'on vise. */
-.site-wall:hover .site-wall-track,
-.site-wall:focus-within .site-wall-track {
-  animation-play-state: paused;
-}
-
-/* ---- La carte : une fenêtre de navigateur ------------------------- */
-.site-card {
-  display: block;
-  width: var(--card-w);
-  flex-shrink: 0;
-}
-
-.site-card-frame {
-  overflow: hidden;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background-color: var(--color-page);
-  /* Ombre beige et basse : la carte se pose sur la nappe, elle ne
-     flotte pas au-dessus d'elle. */
-  box-shadow:
-    0 1px 2px rgba(101, 84, 51, 0.06),
-    0 10px 26px -12px rgba(101, 84, 51, 0.28);
+/* ---- Apparition au scroll ----------------------------------------- *
+ * Opacité et transform seulement. Le flou est porté par le cadre
+ * intérieur, qui n'est pas la couche animée en continu.
+ * ------------------------------------------------------------------ */
+.demo-card {
+  opacity: 0;
+  transform: translateY(26px);
   transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 260ms ease;
+    opacity 900ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--demo-delay, 0ms),
+    transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--demo-delay, 0ms);
 }
 
-.site-card:hover .site-card-frame,
-.site-card:focus-visible .site-card-frame {
-  transform: translateY(-6px);
-  border-color: #cfc6ae;
+.demo-card[data-shown="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.demo-card[data-shown="true"] .demo-card-float {
+  animation: demo-float var(--demo-float-duration, 9s) ease-in-out
+    var(--demo-float-delay, 0s) infinite;
+}
+
+/* ---- Flottement ---------------------------------------------------- */
+@keyframes demo-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(var(--demo-float-tilt, 0.35deg));
+  }
+}
+
+.demo-card-float {
+  will-change: transform;
+}
+
+/* ---- La dalle ------------------------------------------------------ */
+.demo-glass {
+  position: relative;
+  display: block;
+  padding: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 28px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.58),
+    rgba(255, 255, 255, 0.16)
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
   box-shadow:
-    0 2px 4px rgba(101, 84, 51, 0.08),
-    0 22px 40px -16px rgba(101, 84, 51, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3),
+    0 34px 60px -24px rgba(20, 23, 26, 0.2),
+    0 10px 24px rgba(20, 23, 26, 0.06);
+  transform-style: preserve-3d;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Barre de titre : trois pastilles et le nom de domaine. */
-.site-card-bar {
+/* Sans flou d'arrière-plan, le verre deviendrait un cadre sale : on
+   repasse sur un blanc franc. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .demo-glass {
+    background: rgba(255, 255, 255, 0.72);
+  }
+}
+
+/* Reflet spéculaire : une bande diagonale qui glisse sur la dalle. */
+.demo-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.55) 46%,
+    transparent 62%
+  );
+  background-size: 280% 280%;
+  animation: demo-sheen 10.5s ease-in-out infinite;
+}
+
+@keyframes demo-sheen {
+  0% {
+    background-position: 130% 130%;
+  }
+  100% {
+    background-position: -30% -30%;
+  }
+}
+
+/* Halo qui suit le curseur. Les coordonnées sont écrites par le
+   composant, en pourcentage de la dalle. */
+.demo-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background-image: radial-gradient(
+    42% 42% at var(--demo-mx, 50%) var(--demo-my, 50%),
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0) 70%
+  );
+  transition: opacity 320ms ease;
+}
+
+/* ---- Le navigateur posé dans la dalle ------------------------------ */
+.demo-frame {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--color-page);
+  box-shadow: 0 1px 3px rgba(20, 23, 26, 0.1);
+}
+
+.demo-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   border-bottom: 1px solid var(--color-line);
-  background-color: var(--color-panel);
+  background-color: rgba(243, 239, 228, 0.85);
   padding: 0.5rem 0.7rem;
 }
 
-.site-card-dot {
+.demo-dot {
   width: 7px;
   height: 7px;
   border-radius: 9999px;
   background-color: #cbc0a6;
 }
 
-.site-card-shot {
+.demo-shot {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   background-color: var(--color-panel);
 }
 
-.site-card-shot img {
+.demo-shot img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top;
 }
 
 /* « Voir le site » — posé sur la capture, révélé au survol. */
-.site-card-cue {
+.demo-cue {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(20, 23, 26, 0.3);
+  background-color: rgba(20, 23, 26, 0.26);
   opacity: 0;
-  transition: opacity 240ms ease;
+  transition: opacity 260ms ease;
 }
 
-.site-card:hover .site-card-cue,
-.site-card:focus-visible .site-card-cue {
-  opacity: 1;
-}
-
-.site-card-cue span {
+.demo-cue span {
   border-radius: 9999px;
   background-color: var(--color-page);
   padding: 0.5rem 1rem;
@@ -938,26 +1013,244 @@
   font-weight: 500;
   color: var(--color-ink);
   transform: translateY(6px);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.site-card:hover .site-card-cue span,
-.site-card:focus-visible .site-card-cue span {
+.demo-card a:focus-visible .demo-cue,
+.demo-card a:focus-visible .demo-cue span {
+  opacity: 1;
   transform: translateY(0);
 }
 
-/* ---- La pièce centrale -------------------------------------------- */
-.site-card-feature {
-  width: calc(var(--card-w) * 1.25);
+/* ---- Survol, souris seulement -------------------------------------- *
+ * `hover: hover` écarte le tactile, où un survol collant laisserait
+ * la carte inclinée après le tap.
+ * ------------------------------------------------------------------ */
+@media (hover: hover) {
+  .demo-card-tilt {
+    perspective: 1200px;
+  }
+
+  .demo-card:hover .demo-glass {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.3),
+      0 52px 80px -28px rgba(20, 23, 26, 0.28),
+      0 16px 32px rgba(20, 23, 26, 0.08);
+  }
+
+  .demo-card:hover .demo-glass::after {
+    opacity: 1;
+  }
+
+  .demo-card:hover .demo-cue {
+    opacity: 1;
+  }
+
+  .demo-card:hover .demo-cue span {
+    transform: translateY(0);
+  }
 }
 
-.site-card-feature .site-card-frame {
-  rotate: -2deg;
+
+/* ------------------------------------------------------------------ *
+ * Intro de /demo — séquence d'images pilotée par le défilement.
+ *
+ * Deux modes, et c'est le CSS qui tranche par défaut, pas le
+ * JavaScript : la version statique est l'état de base, la version
+ * défilante est servie par media query. Ainsi un mobile, un visiteur
+ * en mouvement réduit ou un navigateur sans JS obtiennent la bonne
+ * mise en page dès le premier rendu, sans attendre l'hydratation et
+ * sans sursaut. Le composant ne fait que forcer `data-mode` quand il
+ * voit quelque chose que la media query ignore (mode économie de
+ * données).
+ * ------------------------------------------------------------------ */
+.demo-intro {
+  position: relative;
+  height: 100svh;
 }
 
-.site-card-feature:hover .site-card-frame,
-.site-card-feature:focus-visible .site-card-frame {
-  rotate: -2deg;
+.demo-intro-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  height: 100svh;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* La première image est un vrai <img> : elle est décodée par le
+   navigateur avant que le canvas ait peint quoi que ce soit, ce qui
+   évite le carré noir au chargement. */
+.demo-intro-canvas,
+.demo-intro-first {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.demo-intro-canvas {
+  z-index: 1;
+}
+
+.demo-intro-first {
+  z-index: 0;
+  transition: opacity 200ms ease;
+}
+
+.demo-intro-phrase {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding-inline: 1.25rem;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 4.6vw, 4.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.demo-intro-line {
+  display: block;
+}
+
+.demo-intro-word {
+  display: inline-block;
+  /* Le dégradé est porté par le mot et non par le titre : sous
+     `background-clip: text`, un descendant flouté ou translaté est
+     peint dans sa propre couche et le découpage ne l'atteint pas. Il
+     resterait transparent, donc invisible. */
+  will-change: opacity, filter, transform;
+}
+
+/* Halo doré derrière « sur mesure » — mêmes valeurs que le surligneur
+   du titre d'accueil. `-z-10` pour la même raison que là-bas : sous
+   `background-clip: text`, la couleur des lettres est le fond de
+   l'élément, peint avant tout descendant positionné. */
+.demo-intro-glow {
+  position: relative;
+  display: inline-block;
+}
+
+.demo-intro-glow::before {
+  content: "";
+  position: absolute;
+  inset: -0.3em -0.7em -1.1em -0.7em;
+  z-index: -10;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(169, 121, 61, 0.42),
+    rgba(169, 121, 61, 0.18) 58%,
+    rgba(169, 121, 61, 0) 82%
+  );
+  filter: blur(26px);
+  pointer-events: none;
+  /* Le halo arrive avec les mots qu'il éclaire : seul sur les images
+     sombres du début, il ne serait qu'une tache orange. */
+  opacity: var(--demo-glow, 1);
+}
+
+/* Indicateur de défilement, sur un voile sombre : les premières
+   images de la séquence le sont aussi. */
+.demo-intro-cue {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 3rem 0 1.75rem;
+  background: linear-gradient(to top, rgba(20, 23, 26, 0.38), transparent);
+  color: #fff;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: opacity 400ms ease;
+}
+
+.demo-intro-cue-line {
+  position: relative;
+  width: 1px;
+  height: 38px;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+.demo-intro-cue-line::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 40%;
+  background-color: #fff;
+  animation: demo-cue-slide 1.9s ease-in-out infinite;
+}
+
+@keyframes demo-cue-slide {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(250%);
+  }
+}
+
+/* ---- Mode défilant ------------------------------------------------- */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .demo-intro {
+    height: 500vh;
+  }
+
+  .demo-intro-canvas,
+  .demo-intro-first {
+    display: block;
+  }
+
+  .demo-intro-cue {
+    display: flex;
+  }
+
+  /* Les mots arrivent au scroll : le composant écrit ensuite leur
+     style en ligne, image par image. */
+  .demo-intro-word {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(14px);
+  }
+
+  .demo-intro-stage {
+    --demo-glow: 0;
+  }
+}
+
+/* ---- Mode statique forcé ------------------------------------------- */
+.demo-intro[data-mode="static"] {
+  height: 100svh;
+}
+
+.demo-intro[data-mode="static"] .demo-intro-canvas,
+.demo-intro[data-mode="static"] .demo-intro-first,
+.demo-intro[data-mode="static"] .demo-intro-cue {
+  display: none;
+}
+
+.demo-intro[data-mode="static"] .demo-intro-word {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.demo-intro[data-mode="static"] .demo-intro-stage {
+  --demo-glow: 1;
 }
 
 /* ------------------------------------------------------------------ *
@@ -983,11 +1276,36 @@
   /* Les bandes défilantes n'ont plus de mouvement : on les fige au
      début de la liste plutôt qu'à la fin du trajet. */
   .marquee-track,
-  .marquee-track[data-direction="right"],
-  .site-wall-track,
-  .site-wall-track[data-direction="right"] {
+  .marquee-track[data-direction="right"] {
     animation: none !important;
     transform: none !important;
+  }
+
+  /* /demo : l'intro est la scène fixe, sans séquence ni indicateur. */
+  .demo-intro-cue-line::after {
+    animation: none !important;
+  }
+
+  /* /demo : les dalles sont posées, visibles et sans reflet mobile.
+     L'apparition au scroll est neutralisée à la source — le composant
+     marque les cartes comme déjà montrées. */
+  .demo-card,
+  .demo-card[data-shown="true"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .demo-card-float,
+  .demo-card[data-shown="true"] .demo-card-float,
+  .demo-glass,
+  .demo-glass::before {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .demo-glass::before {
+    opacity: 0.35;
   }
 
   .sheen,

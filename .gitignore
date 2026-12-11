@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Source vidéo de l'intro /demo : ni versionnée, ni servie.
+hero-source/

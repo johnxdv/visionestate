@@ -1,6 +1,9 @@
 /* ------------------------------------------------------------------ *
  * Sites livrés, affichés sur /demo.
  *
+ * L'ordre du tableau est celui de la grille, lue de gauche à droite :
+ * Barnes ferme la marche, seul sur sa ligne.
+ *
  * Source unique : la page et le script de capture lisent tous les deux
  * cette liste. Passer `visible` à false retire la carte du mur sans
  * toucher au reste — c'est aussi ce qu'on fait quand une capture n'est
@@ -28,11 +31,6 @@ export type DemoSite = {
   alt: string;
   /** false : la carte n'est pas rendue. */
   visible: boolean;
-  /**
-   * Pièce maîtresse du mur : carte agrandie et très légèrement
-   * inclinée. Un seul site le porte.
-   */
-  feature?: boolean;
 };
 
 export const DEMO_SITES: DemoSite[] = [
@@ -80,7 +78,6 @@ export const DEMO_SITES: DemoSite[] = [
     image: "/demo/ami.webp",
     alt: "Page d’accueil du site ami aix marseille immobilier, à Aix-en-Provence",
     visible: true,
-    feature: true,
   },
   {
     slug: "carre-dubouchage",
