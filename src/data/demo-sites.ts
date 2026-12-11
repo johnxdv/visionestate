@@ -1,8 +1,7 @@
 /* ------------------------------------------------------------------ *
  * Sites livrés, affichés sur /demo.
  *
- * L'ordre du tableau est celui de la grille, lue de gauche à droite :
- * Barnes ferme la marche, seul sur sa ligne.
+ * L'ordre du tableau est celui de la grille, lue de gauche à droite.
  *
  * Source unique : la page et le script de capture lisent tous les deux
  * cette liste. Passer `visible` à false retire la carte du mur sans
@@ -10,7 +9,7 @@
  * pas exploitable.
  *
  * `image` est une vraie capture commitée dans public/demo, produite par
- * `node scripts/capture-demo.mjs`. Pas d'iframe : sept pages tierces
+ * `node scripts/capture-demo.mjs`. Pas d'iframe : six pages tierces
  * chargées en direct coûteraient le prix d'un site entier.
  * ------------------------------------------------------------------ */
 export type DemoSite = {
@@ -87,15 +86,6 @@ export const DEMO_SITES: DemoSite[] = [
     captureUrl: "https://avis-de-valeur-carre.vercel.app/fr",
     image: "/demo/carre-dubouchage.webp",
     alt: "Page d’accueil du site Carré Dubouchage, à Nice",
-    visible: true,
-  },
-  {
-    slug: "barnes-outil",
-    name: "Barnes, outil de repérage",
-    city: "Outil sur mesure",
-    url: "https://barnes-tool.vercel.app/",
-    image: "/demo/barnes-outil.webp",
-    alt: "Premier écran de l’outil de repérage Barnes, saisie d’une adresse",
     visible: true,
   },
 ];

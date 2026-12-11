@@ -45,11 +45,8 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Les blobs sont en position fixed : rien ne doit déborder en X.
-       `clip` et non `hidden` : `hidden` fait du body un conteneur de
-       défilement, ce qui casse le `position: sticky` de l'intro de
-       /demo. `clip` coupe sans créer ce conteneur. */
-    overflow-x: clip;
+    /* les blobs sont en position fixed : rien ne doit déborder en X */
+    overflow-x: hidden;
   }
 
   ::selection {
@@ -1054,57 +1051,16 @@
 
 
 /* ------------------------------------------------------------------ *
- * Intro de /demo — séquence d'images pilotée par le défilement.
+ * Titre de /demo.
  *
- * Deux modes, et c'est le CSS qui tranche par défaut, pas le
- * JavaScript : la version statique est l'état de base, la version
- * défilante est servie par media query. Ainsi un mobile, un visiteur
- * en mouvement réduit ou un navigateur sans JS obtiennent la bonne
- * mise en page dès le premier rendu, sans attendre l'hydratation et
- * sans sursaut. Le composant ne fait que forcer `data-mode` quand il
- * voit quelque chose que la media query ignore (mode économie de
- * données).
+ * Même dessin que le titre d'accueil, mais figé : pas de balayage de
+ * reflet. Le dégradé est donc étalé sur toute la largeur du bloc
+ * (`background-size: 100%`) et non sur le double — à 200 % et sans
+ * animation pour faire défiler la bande, on ne verrait que la moitié
+ * gauche du dégradé, c'est-à-dire de l'encre uniforme.
  * ------------------------------------------------------------------ */
-.demo-intro {
-  position: relative;
-  height: 100svh;
-}
-
-.demo-intro-stage {
-  position: sticky;
-  top: 0;
-  display: grid;
-  height: 100svh;
-  place-items: center;
-  overflow: hidden;
-}
-
-/* La première image est un vrai <img> : elle est décodée par le
-   navigateur avant que le canvas ait peint quoi que ce soit, ce qui
-   évite le carré noir au chargement. */
-.demo-intro-canvas,
-.demo-intro-first {
-  position: absolute;
-  inset: 0;
-  display: none;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.demo-intro-canvas {
-  z-index: 1;
-}
-
-.demo-intro-first {
-  z-index: 0;
-  transition: opacity 200ms ease;
-}
-
-.demo-intro-phrase {
-  position: relative;
-  z-index: 2;
-  margin: 0;
+.demo-title {
+  margin: clamp(64px, 12vh, 120px) auto clamp(40px, 6vh, 64px);
   padding-inline: 1.25rem;
   text-align: center;
   font-family: var(--font-display);
@@ -1114,29 +1070,28 @@
   letter-spacing: -0.035em;
 }
 
-.demo-intro-line {
+.demo-title-line {
   display: block;
 }
 
-.demo-intro-word {
-  display: inline-block;
-  /* Le dégradé est porté par le mot et non par le titre : sous
-     `background-clip: text`, un descendant flouté ou translaté est
-     peint dans sa propre couche et le découpage ne l'atteint pas. Il
-     resterait transparent, donc invisible. */
-  will-change: opacity, filter, transform;
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .demo-title.hero-title-live {
+    background-size: 100% 100%;
+    animation: none;
+  }
 }
 
 /* Halo doré derrière « sur mesure » — mêmes valeurs que le surligneur
-   du titre d'accueil. `-z-10` pour la même raison que là-bas : sous
+   du titre d'accueil, et `-z-10` pour la même raison : sous
    `background-clip: text`, la couleur des lettres est le fond de
-   l'élément, peint avant tout descendant positionné. */
-.demo-intro-glow {
+   l'élément, peint avant tout descendant positionné. Sans ce renvoi,
+   le halo passerait par-dessus les glyphes. */
+.demo-title-glow {
   position: relative;
   display: inline-block;
 }
 
-.demo-intro-glow::before {
+.demo-title-glow::before {
   content: "";
   position: absolute;
   inset: -0.3em -0.7em -1.1em -0.7em;
@@ -1150,108 +1105,8 @@
   );
   filter: blur(26px);
   pointer-events: none;
-  /* Le halo arrive avec les mots qu'il éclaire : seul sur les images
-     sombres du début, il ne serait qu'une tache orange. */
-  opacity: var(--demo-glow, 1);
 }
 
-/* Indicateur de défilement, sur un voile sombre : les premières
-   images de la séquence le sont aussi. */
-.demo-intro-cue {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 3rem 0 1.75rem;
-  background: linear-gradient(to top, rgba(20, 23, 26, 0.38), transparent);
-  color: #fff;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: opacity 400ms ease;
-}
-
-.demo-intro-cue-line {
-  position: relative;
-  width: 1px;
-  height: 38px;
-  overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.28);
-}
-
-.demo-intro-cue-line::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 40%;
-  background-color: #fff;
-  animation: demo-cue-slide 1.9s ease-in-out infinite;
-}
-
-@keyframes demo-cue-slide {
-  0% {
-    transform: translateY(-100%);
-  }
-  60%,
-  100% {
-    transform: translateY(250%);
-  }
-}
-
-/* ---- Mode défilant ------------------------------------------------- */
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .demo-intro {
-    height: 500vh;
-  }
-
-  .demo-intro-canvas,
-  .demo-intro-first {
-    display: block;
-  }
-
-  .demo-intro-cue {
-    display: flex;
-  }
-
-  /* Les mots arrivent au scroll : le composant écrit ensuite leur
-     style en ligne, image par image. */
-  .demo-intro-word {
-    opacity: 0;
-    filter: blur(12px);
-    transform: translateY(14px);
-  }
-
-  .demo-intro-stage {
-    --demo-glow: 0;
-  }
-}
-
-/* ---- Mode statique forcé ------------------------------------------- */
-.demo-intro[data-mode="static"] {
-  height: 100svh;
-}
-
-.demo-intro[data-mode="static"] .demo-intro-canvas,
-.demo-intro[data-mode="static"] .demo-intro-first,
-.demo-intro[data-mode="static"] .demo-intro-cue {
-  display: none;
-}
-
-.demo-intro[data-mode="static"] .demo-intro-word {
-  opacity: 1;
-  filter: none;
-  transform: none;
-}
-
-.demo-intro[data-mode="static"] .demo-intro-stage {
-  --demo-glow: 1;
-}
 
 /* ------------------------------------------------------------------ *
  * prefers-reduced-motion — neutralise animations CSS et scroll doux.
@@ -1279,11 +1134,6 @@
   .marquee-track[data-direction="right"] {
     animation: none !important;
     transform: none !important;
-  }
-
-  /* /demo : l'intro est la scène fixe, sans séquence ni indicateur. */
-  .demo-intro-cue-line::after {
-    animation: none !important;
   }
 
   /* /demo : les dalles sont posées, visibles et sans reflet mobile.
