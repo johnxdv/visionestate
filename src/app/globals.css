@@ -805,55 +805,75 @@
  * passer : la nappe d'orbes et les ondes vertes courent derrière
  * toute la page, c'est elle qu'on voit à travers.
  *
- * Trois couches de transformation, chacune sur son propre élément,
- * sinon elles s'écrasent : le flottement sur la dalle, l'inclinaison
- * au curseur sur l'enfant, l'apparition au scroll sur le parent.
+ * Quatre couches, et c'est la seule raison de cet empilement :
+ * `transform` n'est pas cumulatif, deux animations sur le même nœud
+ * s'écrasent. De l'extérieur vers l'intérieur — décalage en quinconce
+ * (marges, aucun transform), apparition, flottement, inclinaison.
+ *
+ * Rien d'autre que `transform` et `opacity` n'est animé ici : ce sont
+ * les deux seules propriétés que le compositeur sait traiter sans
+ * repasser par la mise en page ni par le dessin.
  * ------------------------------------------------------------------ */
 .demo-grid {
+  --demo-stagger: 0px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 56px var(--demo-gap-x);
   width: 100%;
   max-width: 1180px;
   margin-inline: auto;
+  padding: 0 0 var(--demo-stagger);
+  list-style: none;
 }
 
 @media (min-width: 640px) {
   .demo-grid {
+    --demo-stagger: 44px;
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Quinconce : la colonne de droite descend d'un cran, et le zigzag
+     se poursuit de ligne en ligne.
+
+     La descente est une marge et non un `translate` : une marge basse
+     négative de la même valeur annule la hauteur rendue à la ligne de
+     la grille, sinon chaque rangée grandirait du décalage et un trou
+     s'ouvrirait sous la colonne de gauche. Le `padding-bottom` de la
+     grille rattrape ce que la dernière carte de droite dépasse. */
+  .demo-grid > li:nth-child(even) {
+    margin-top: var(--demo-stagger);
+    margin-bottom: calc(-1 * var(--demo-stagger));
   }
 
   /* Nombre impair de cartes : la dernière prend les deux colonnes,
      centrée, mais garde la largeur d'une seule. La règle ne connaît
      pas le nombre de sites — elle tient quel que soit le nombre de
      `visible`. */
-  .demo-grid > :last-child:nth-child(odd) {
+  .demo-grid > li:last-child:nth-child(odd) {
     grid-column: 1 / -1;
     justify-self: center;
     width: calc((100% - var(--demo-gap-x)) / 2);
   }
 }
 
-/* ---- Apparition au scroll ----------------------------------------- *
- * Opacité et transform seulement. Le flou est porté par le cadre
- * intérieur, qui n'est pas la couche animée en continu.
- * ------------------------------------------------------------------ */
+@media (min-width: 1024px) {
+  .demo-grid {
+    --demo-stagger: 72px;
+  }
+}
+
+/* ---- Apparition au scroll ----------------------------------------- */
 .demo-card {
   opacity: 0;
-  transform: translateY(26px);
+  transform: translate3d(0, 28px, 0) scale(0.985);
   transition:
-    opacity 900ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--demo-delay, 0ms),
-    transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--demo-delay, 0ms);
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--demo-delay, 0ms),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--demo-delay, 0ms);
 }
 
 .demo-card[data-shown="true"] {
   opacity: 1;
-  transform: translateY(0);
-}
-
-.demo-card[data-shown="true"] .demo-card-float {
-  animation: demo-float var(--demo-float-duration, 9s) ease-in-out
-    var(--demo-float-delay, 0s) infinite;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* ---- Flottement ---------------------------------------------------- */
@@ -868,10 +888,28 @@
 }
 
 .demo-card-float {
+  /* Le seul élément qui bouge en permanence : c'est ici, et nulle part
+     ailleurs, que la promotion en couche se justifie. */
   will-change: transform;
 }
 
+.demo-card[data-shown="true"] .demo-card-float {
+  animation: demo-float var(--demo-float-duration, 9s) ease-in-out
+    var(--demo-float-delay, 0s) infinite;
+}
+
+/* Hors de l'écran, rien ne tourne : une carte invisible qui s'anime
+   réveille le compositeur pour personne. */
+.demo-card[data-paused="true"] .demo-card-float,
+.demo-card[data-paused="true"] .demo-sheen::before {
+  animation-play-state: paused;
+}
+
 /* ---- La dalle ------------------------------------------------------ */
+.demo-card-tilt {
+  perspective: 1200px;
+}
+
 .demo-glass {
   position: relative;
   display: block;
@@ -883,17 +921,32 @@
     rgba(255, 255, 255, 0.58),
     rgba(255, 255, 255, 0.16)
   );
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
     inset 0 -1px 0 rgba(255, 255, 255, 0.3),
     0 34px 60px -24px rgba(20, 23, 26, 0.2),
     0 10px 24px rgba(20, 23, 26, 0.06);
+  /* `isolation` enferme le mélange de la dalle dans sa propre pile, et
+     `translateZ(0)` lui donne sa couche : sans eux, Safari refait le
+     flou d'arrière-plan à chaque image du flottement du parent, et la
+     dalle clignote. */
+  isolation: isolate;
+  transform: translateZ(0) rotateX(var(--demo-tilt-x, 0deg))
+    rotateY(var(--demo-tilt-y, 0deg)) scale(var(--demo-tilt-s, 1));
   transform-style: preserve-3d;
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pendant le survol, la transition de `transform` est coupée : le
+   curseur donne déjà une position par image, l'amortir une seconde
+   fois ferait traîner la dalle derrière la souris. Elle revient à la
+   sortie pour que le retour à plat se fasse en douceur. */
+.demo-glass[data-tilting="true"] {
+  transition: box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Sans flou d'arrière-plan, le verre deviendrait un cadre sale : on
@@ -901,33 +954,6 @@
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .demo-glass {
     background: rgba(255, 255, 255, 0.72);
-  }
-}
-
-/* Reflet spéculaire : une bande diagonale qui glisse sur la dalle. */
-.demo-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.55) 46%,
-    transparent 62%
-  );
-  background-size: 280% 280%;
-  animation: demo-sheen 10.5s ease-in-out infinite;
-}
-
-@keyframes demo-sheen {
-  0% {
-    background-position: 130% 130%;
-  }
-  100% {
-    background-position: -30% -30%;
   }
 }
 
@@ -947,6 +973,55 @@
     rgba(255, 255, 255, 0) 70%
   );
   transition: opacity 320ms ease;
+}
+
+/* ---- Reflet spéculaire --------------------------------------------- *
+ * Une bande claire qui traverse la dalle en diagonale. Elle se déplace
+ * par `transform`, jamais par `background-position` : déplacer un fond
+ * repeint toute la surface à chaque image.
+ *
+ * Le découpage vit sur cet enfant et non sur la dalle : un `overflow`
+ * posé sur l'élément qui porte le `backdrop-filter` lui ferait perdre
+ * son flou d'arrière-plan.
+ * ------------------------------------------------------------------ */
+.demo-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.demo-sheen::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: 0;
+  width: 24%;
+  height: 220%;
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0)
+  );
+  transform: rotate(25deg) translate3d(-300%, 0, 0);
+  animation: demo-sheen var(--demo-sheen-duration, 10.5s) ease-in-out
+    var(--demo-sheen-delay, 0s) infinite;
+}
+
+@keyframes demo-sheen {
+  0% {
+    transform: rotate(25deg) translate3d(-300%, 0, 0);
+  }
+  /* Le balayage occupe la première moitié du cycle, la bande attend
+     hors cadre pendant l'autre : sans cette pause, la dalle serait
+     traversée sans répit. */
+  55%,
+  100% {
+    transform: rotate(25deg) translate3d(560%, 0, 0);
+  }
 }
 
 /* ---- Le navigateur posé dans la dalle ------------------------------ */
@@ -1019,15 +1094,34 @@
   transform: translateY(0);
 }
 
+/* ---- Légende ------------------------------------------------------- */
+.demo-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+/* Hébergement de préproduction : l'étiquette le dit, sans l'écrire
+   comme un défaut. */
+.demo-tag {
+  border-radius: 100px;
+  background-color: rgba(169, 121, 61, 0.12);
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #7a5528;
+}
+
 /* ---- Survol, souris seulement -------------------------------------- *
- * `hover: hover` écarte le tactile, où un survol collant laisserait
- * la carte inclinée après le tap.
+ * `hover: hover` écarte le tactile, où un survol collant laisserait la
+ * carte inclinée après le tap.
  * ------------------------------------------------------------------ */
 @media (hover: hover) {
-  .demo-card-tilt {
-    perspective: 1200px;
-  }
-
   .demo-card:hover .demo-glass {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -1068,12 +1162,39 @@
   font-size: clamp(2rem, 4.6vw, 4.2rem);
   line-height: 1.08;
   letter-spacing: -0.035em;
+  /* `both` applique l'image à 0 % pendant le délai, puis fige l'image
+     finale. Le style de base reste l'état visible : si l'animation ne
+     se lance pas, le titre est simplement là, sans JavaScript ni
+     attente. */
+  animation: demo-title-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
 }
 
+/* La montée porte sur le titre lui-même, jamais sur les mots.
+   Vérifié dans le navigateur : un descendant transformé se peint dans
+   sa propre couche, et `background-clip: text` ne l'atteint plus — les
+   mots animés un par un ressortaient en noir plein au lieu du dégradé.
+   Transformer le titre entier déplace le dégradé avec les lettres, et
+   la bande de couleur reste continue d'un bout à l'autre. */
+@keyframes demo-title-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* `.hero-title-live` impose son balayage de reflet à l'intérieur de ce
+   même `@supports`, et avec une spécificité égale. Il ne suffit donc
+   pas de déclarer l'animation d'entrée plus bas : il faut la reposer
+   ici, sur le sélecteur double, sinon le reflet reprend la main et
+   l'entrée du titre ne joue jamais. */
 @supports (-webkit-background-clip: text) or (background-clip: text) {
   .demo-title.hero-title-live {
     background-size: 100% 100%;
-    animation: none;
+    animation: demo-title-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
   }
 }
 
@@ -1101,6 +1222,19 @@
   );
   filter: blur(26px);
   pointer-events: none;
+  /* Le halo se pose après les mots : il éclaire un titre déjà lu. */
+  animation: demo-glow-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
+}
+
+@keyframes demo-glow-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 
@@ -1165,26 +1299,27 @@
     transform: none !important;
   }
 
-  /* /demo : les dalles sont posées, visibles et sans reflet mobile.
-     L'apparition au scroll est neutralisée à la source — le composant
-     marque les cartes comme déjà montrées. */
+  /* /demo : tout est posé et visible d'emblée. Le titre, son halo, les
+     dalles, leur flottement et leur reflet : rien ne bouge, rien
+     n'attend. L'apparition au scroll est aussi neutralisée à la
+     source, le composant marquant les cartes comme déjà montrées. */
+  .demo-title,
+  .demo-title-glow::before,
   .demo-card,
-  .demo-card[data-shown="true"] {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-
+  .demo-card[data-shown="true"],
   .demo-card-float,
   .demo-card[data-shown="true"] .demo-card-float,
   .demo-glass,
-  .demo-glass::before {
+  .demo-sheen::before {
     animation: none !important;
+    transition: none !important;
+    opacity: 1;
     transform: none !important;
   }
 
-  .demo-glass::before {
-    opacity: 0.35;
+  /* La bande du reflet reste où elle est, hors cadre. */
+  .demo-sheen {
+    display: none;
   }
 
   .sheen,

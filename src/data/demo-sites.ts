@@ -90,6 +90,17 @@ export const DEMO_SITES: DemoSite[] = [
   },
 ];
 
+/**
+ * Vrai tant que le site vit encore sur l'hébergement de préproduction.
+ *
+ * Déduit du domaine, jamais saisi à la main : le jour où une agence
+ * branche le sien, l'étiquette « en développement » disparaît d'elle
+ * même, sans que personne ait à penser à la retirer.
+ */
+export function isPreview(url: string): boolean {
+  return new URL(url).hostname.endsWith(".vercel.app");
+}
+
 /** Le domaine seul, sans protocole ni www — c'est ce qu'affiche la pastille. */
 export function displayDomain(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
