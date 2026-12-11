@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { BackgroundBlobs } from "@/components/background-blobs";
+import { DemoTitle } from "@/components/demo-title";
 import { DemoWall } from "@/components/demo-wall";
 import { Footer } from "@/components/footer";
 import { CtaPrimary } from "@/components/ui";
+import { VMark } from "@/components/v-mark";
 
 /**
  * Page envoyée en lien direct à un prospect. Elle n'est liée depuis
@@ -28,6 +30,17 @@ export const metadata: Metadata = {
 export default function DemoPage() {
   return (
     <>
+      {/* L'écran de départ est rendu par le serveur et s'anime en CSS :
+          il est là avant la page, et se retire seul à 2,15 s. Rien
+          n'attend le JavaScript, donc rien ne peut rester coincé
+          dessus. */}
+      <div className="v-intro" aria-hidden="true">
+        <div className="v-intro-ground" />
+        <div className="v-intro-mark">
+          <VMark />
+        </div>
+      </div>
+
       {/* Même nappe que l'accueil, allégée d'une masse sur mobile : la
           page porte déjà une dizaine de captures. Les vagues vertes
           s'y ajoutent — fixes derrière toute la page, ce sont elles
@@ -37,10 +50,7 @@ export default function DemoPage() {
       <main id="realisations">
         {/* La phrase ouvre la page, et les sites viennent juste en
             dessous : rien entre les deux, pas d'en-tête à franchir. */}
-        <h1 className="demo-title hero-title-live">
-          Ils nous ont fait{" "}
-          <span className="demo-title-glow">confiance</span>
-        </h1>
+        <DemoTitle />
 
         <section aria-label="Sites livrés" className="shell relative">
           <DemoWall />

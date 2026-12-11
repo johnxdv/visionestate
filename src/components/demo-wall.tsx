@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import {
   DEMO_SITES,
@@ -8,16 +8,23 @@ import {
   isPreview,
   type DemoSite,
 } from "@/data/demo-sites";
+import { VMark } from "@/components/v-mark";
 
 /* ------------------------------------------------------------------ *
  * Les réalisations : une grille de deux colonnes de dalles de verre,
  * la colonne de droite décalée vers le bas.
  *
  * Tout ce qui tourne en boucle est en CSS. Le JavaScript ne fait que
- * deux choses : montrer les cartes quand elles arrivent à l'écran, et
- * incliner la dalle survolée vers le curseur. Aucun écouteur de
- * défilement, aucun état React pendant le mouvement — le survol écrit
- * des variables CSS sur le nœud, ce qui ne déclenche pas de rendu.
+ * trois choses : montrer les cartes quand elles arrivent à l'écran,
+ * incliner la dalle survolée, et promener le V qui remplace le curseur
+ * au-dessus des cartes.
+ *
+ * Les deux derniers partagent un seul écouteur `pointermove`, posé sur
+ * la grille et non sur chaque carte : six écouteurs pour la même
+ * information coûteraient six fois le prix du même évènement. La carte
+ * concernée se retrouve par `closest`, et rien n'est écrit dans l'état
+ * React — ni inclinaison ni position du curseur ne doivent provoquer
+ * de rendu.
  * ------------------------------------------------------------------ */
 
 /**
@@ -37,13 +44,16 @@ const FLOAT = [
 
 /** Inclinaison maximale vers le curseur. */
 const MAX_TILT_DEG = 5;
-/** Décalage d'une carte à l'autre sur une même ligne. */
+/** Décalage d'une carte à l'autre, sur une même ligne. */
 const STAGGER_MS = 90;
+const FIRST_ROW_STAGGER_MS = 120;
+/** Lissage du V : il suit la souris sans lui coller. */
+const CURSOR_EASING = 0.28;
 /**
- * La première ligne attend que le titre et son halo soient en place :
- * la page s'ouvre comme une seule phrase, pas comme trois départs.
+ * Le V vise par sa pointe basse, comme une flèche : le décalage place
+ * cette pointe sous le curseur plutôt que le coin de l'image.
  */
-const FIRST_ROW_DELAY_MS = 1100;
+const CURSOR_AIM = "calc(%X% - 48.5%), calc(%Y% - 91.3%)";
 /** Si l'observateur n'a rien déclenché, on montre tout. */
 const SAFETY_MS = 2000;
 
@@ -56,17 +66,17 @@ function Card({
   index: number;
   eager: boolean;
 }) {
-  const glassRef = useRef<HTMLAnchorElement>(null);
-  /** Mesuré à l'entrée du curseur, pas à chaque mouvement. */
-  const boxRef = useRef<DOMRect | null>(null);
-  const frameRef = useRef(0);
-  const pointRef = useRef({ x: 0.5, y: 0.5 });
-
   const float = FLOAT[index % FLOAT.length];
-  const delay = (eager ? FIRST_ROW_DELAY_MS : 0) + (index % 2) * STAGGER_MS;
 
+  // La première ligne est déjà à l'écran au chargement : elle n'attend
+  // pas le défilement mais la fin de l'écran de départ, pour que la
+  // page s'ouvre d'un seul tenant. Les suivantes gardent leur délai
+  // court, relatif à leur arrivée dans le champ.
   const style = {
-    "--demo-delay": `${delay}ms`,
+    "--demo-delay": eager
+      ? `calc(var(--t0) + 2s + ${(index % 2) * FIRST_ROW_STAGGER_MS}ms)`
+      : `${(index % 2) * STAGGER_MS}ms`,
+    "--demo-dur": eager ? "1s" : "900ms",
     "--demo-float-duration": float.duration,
     "--demo-float-delay": float.delay,
     "--demo-float-tilt": float.tilt,
@@ -74,82 +84,12 @@ function Card({
     "--demo-sheen-delay": float.sheenDelay,
   } as CSSProperties;
 
-  function apply() {
-    frameRef.current = 0;
-    const glass = glassRef.current;
-    if (!glass) return;
-
-    const { x, y } = pointRef.current;
-    glass.style.setProperty(
-      "--demo-tilt-y",
-      `${((x - 0.5) * 2 * MAX_TILT_DEG).toFixed(2)}deg`,
-    );
-    glass.style.setProperty(
-      "--demo-tilt-x",
-      `${((0.5 - y) * 2 * MAX_TILT_DEG).toFixed(2)}deg`,
-    );
-    glass.style.setProperty("--demo-tilt-s", "1.015");
-    glass.style.setProperty("--demo-mx", `${(x * 100).toFixed(1)}%`);
-    glass.style.setProperty("--demo-my", `${(y * 100).toFixed(1)}%`);
-  }
-
-  function handleEnter(event: PointerEvent<HTMLDivElement>) {
-    const glass = glassRef.current;
-    if (!glass) return;
-    boxRef.current = event.currentTarget.getBoundingClientRect();
-    glass.dataset.tilting = "true";
-    glass.style.willChange = "transform";
-  }
-
-  function handleMove(event: PointerEvent<HTMLDivElement>) {
-    const box = boxRef.current;
-    if (!box) return;
-
-    pointRef.current = {
-      x: (event.clientX - box.left) / box.width,
-      y: (event.clientY - box.top) / box.height,
-    };
-
-    // Une écriture par image affichée, quel que soit le débit
-    // d'événements du pointeur.
-    if (!frameRef.current) frameRef.current = requestAnimationFrame(apply);
-  }
-
-  function handleLeave() {
-    const glass = glassRef.current;
-    if (!glass) return;
-    if (frameRef.current) {
-      cancelAnimationFrame(frameRef.current);
-      frameRef.current = 0;
-    }
-    boxRef.current = null;
-    // La transition reprend la main pour le retour à plat, puis la
-    // promotion en couche est rendue.
-    delete glass.dataset.tilting;
-    glass.style.removeProperty("--demo-tilt-x");
-    glass.style.removeProperty("--demo-tilt-y");
-    glass.style.removeProperty("--demo-tilt-s");
-    glass.style.willChange = "";
-  }
-
-  useEffect(() => {
-    return () => {
-      if (frameRef.current) cancelAnimationFrame(frameRef.current);
-    };
-  }, []);
-
   return (
     <li>
       <div className="demo-card" style={style} data-demo-card>
         <div className="demo-card-float">
-          <div
-            className="demo-card-tilt"
-            onPointerEnter={handleEnter}
-            onPointerMove={handleMove}
-            onPointerLeave={handleLeave}
-          >
+          <div className="demo-card-tilt">
             <a
-              ref={glassRef}
               href={site.url}
               target="_blank"
               rel="noopener noreferrer"
@@ -205,8 +145,10 @@ function Card({
 
 export function DemoWall() {
   const gridRef = useRef<HTMLUListElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   const sites = DEMO_SITES.filter((site) => site.visible);
 
+  /* ---- Apparition au scroll -------------------------------------- */
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -216,8 +158,6 @@ export function DemoWall() {
       card.dataset.shown = "true";
     };
 
-    // Mouvement réduit : les cartes sont posées tout de suite, sans
-    // observateur ni transition.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       for (const card of cards) show(card);
       return;
@@ -263,6 +203,171 @@ export function DemoWall() {
     };
   }, []);
 
+  /* ---- Curseur en V et inclinaison, un seul écouteur -------------- */
+  useEffect(() => {
+    const grid = gridRef.current;
+    const cursor = cursorRef.current;
+    if (!grid || !cursor) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Le curseur du système n'est masqué qu'ici, une fois le V en
+    // place : un script qui ne se charge pas doit laisser une souris
+    // visible, pas un vide.
+    document.documentElement.classList.add("demo-cursor-ready");
+
+    let card: HTMLElement | null = null;
+    let glass: HTMLElement | null = null;
+    let box: DOMRect | null = null;
+    let point = { x: 0.5, y: 0.5 };
+    let tiltDirty = false;
+
+    const aim = { x: 0, y: 0 };
+    const at = { x: 0, y: 0 };
+    let visible = false;
+    let frame = 0;
+
+    function enter(next: HTMLElement) {
+      card = next;
+      glass = next.querySelector<HTMLElement>(".demo-glass");
+      // Le rectangle est mesuré une fois, à l'entrée : le relire à
+      // chaque mouvement forcerait un calcul de mise en page par
+      // image.
+      box = next
+        .querySelector<HTMLElement>(".demo-card-tilt")!
+        .getBoundingClientRect();
+
+      if (glass) {
+        glass.dataset.tilting = "true";
+        glass.style.willChange = "transform";
+      }
+    }
+
+    function leave() {
+      if (glass) {
+        delete glass.dataset.tilting;
+        glass.style.removeProperty("--demo-tilt-x");
+        glass.style.removeProperty("--demo-tilt-y");
+        glass.style.removeProperty("--demo-tilt-s");
+        glass.style.willChange = "";
+      }
+      card = null;
+      glass = null;
+      box = null;
+      tiltDirty = false;
+    }
+
+    function tick() {
+      frame = 0;
+
+      const k = reduced.matches ? 1 : CURSOR_EASING;
+      at.x += (aim.x - at.x) * k;
+      at.y += (aim.y - at.y) * k;
+      cursor!.style.transform = `translate3d(${CURSOR_AIM.replace(
+        "%X%",
+        `${at.x.toFixed(1)}px`,
+      ).replace("%Y%", `${at.y.toFixed(1)}px`)}, 0)`;
+
+      if (tiltDirty && glass) {
+        glass.style.setProperty(
+          "--demo-tilt-y",
+          `${((point.x - 0.5) * 2 * MAX_TILT_DEG).toFixed(2)}deg`,
+        );
+        glass.style.setProperty(
+          "--demo-tilt-x",
+          `${((0.5 - point.y) * 2 * MAX_TILT_DEG).toFixed(2)}deg`,
+        );
+        glass.style.setProperty("--demo-tilt-s", "1.015");
+        glass.style.setProperty("--demo-mx", `${(point.x * 100).toFixed(1)}%`);
+        glass.style.setProperty("--demo-my", `${(point.y * 100).toFixed(1)}%`);
+        tiltDirty = false;
+      }
+
+      // La boucle ne tourne que tant que le V est à l'écran.
+      if (visible) frame = requestAnimationFrame(tick);
+    }
+
+    function show() {
+      if (visible) return;
+      visible = true;
+      // Le V se pose là où est la souris, sans glisser depuis sa
+      // dernière position, qui peut être à l'autre bout de la page.
+      at.x = aim.x;
+      at.y = aim.y;
+      cursor!.dataset.on = "true";
+      if (!frame) frame = requestAnimationFrame(tick);
+    }
+
+    function hide() {
+      if (!visible) return;
+      visible = false;
+      cursor!.dataset.on = "false";
+    }
+
+    function onMove(event: PointerEvent) {
+      const target = event.target as Element | null;
+      const next = target?.closest?.<HTMLElement>("[data-demo-card]") ?? null;
+
+      if (next !== card) {
+        leave();
+        if (next) enter(next);
+      }
+
+      if (box) {
+        point = {
+          x: (event.clientX - box.left) / box.width,
+          y: (event.clientY - box.top) / box.height,
+        };
+        tiltDirty = true;
+      }
+
+      aim.x = event.clientX;
+      aim.y = event.clientY;
+
+      if (next) show();
+      else hide();
+    }
+
+    function onGridLeave() {
+      leave();
+      hide();
+    }
+
+    function onDown() {
+      cursor!.dataset.press = "true";
+    }
+
+    function onUp() {
+      delete cursor!.dataset.press;
+    }
+
+    grid.addEventListener("pointermove", onMove, { passive: true });
+    grid.addEventListener("pointerleave", onGridLeave, { passive: true });
+    grid.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    // Souris sortie de la fenêtre : le V ne reste pas posé dans le
+    // vide.
+    document.documentElement.addEventListener("pointerleave", onGridLeave, {
+      passive: true,
+    });
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      grid.removeEventListener("pointermove", onMove);
+      grid.removeEventListener("pointerleave", onGridLeave);
+      grid.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      document.documentElement.removeEventListener(
+        "pointerleave",
+        onGridLeave,
+      );
+      document.documentElement.classList.remove("demo-cursor-ready");
+    };
+  }, []);
+
   return (
     <>
       {/* Sans JavaScript, l'observateur ne tourne jamais : les cartes
@@ -279,6 +384,12 @@ export function DemoWall() {
           <Card key={site.slug} site={site} index={index} eager={index < 2} />
         ))}
       </ul>
+
+      <div ref={cursorRef} className="v-cursor" aria-hidden="true">
+        <span className="v-cursor-inner">
+          <VMark />
+        </span>
+      </div>
     </>
   );
 }
