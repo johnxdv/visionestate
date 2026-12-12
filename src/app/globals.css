@@ -1445,6 +1445,14 @@
 .demo-title-glow {
   position: relative;
   display: inline-block;
+  /* Le mot porte sa propre couleur et ne dépend jamais du découpage du
+     dégradé posé sur le <h1>. Sur WebKit mobile, ce découpage
+     n'atteignait pas ce descendant : le mot héritait alors du
+     `color: transparent` du titre et disparaissait, pendant que le
+     reste de la phrase restait visible. Reposer la couleur ici le rend
+     lisible quoi qu'il arrive, et le rendu ne change pas ailleurs : à
+     cet endroit du dégradé, la teinte est déjà celle de l'encre. */
+  color: var(--color-ink);
 }
 
 .demo-title-glow::before {
