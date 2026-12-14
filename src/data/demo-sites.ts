@@ -88,6 +88,24 @@ export const DEMO_SITES: DemoSite[] = [
     alt: "Page d’accueil du site Carré Dubouchage, à Nice",
     visible: true,
   },
+  {
+    slug: "chabal-immo",
+    name: "Chabal Immobilier",
+    city: "Marseille",
+    url: "https://chabalimmo.vercel.app/",
+    image: "/demo/chabal-immo.webp",
+    alt: "Page d’accueil du site Chabal Immobilier, à Marseille",
+    visible: true,
+  },
+  {
+    slug: "cabinet-de-lile",
+    name: "Cabinet de l’Île",
+    city: "Longeville-lès-Metz",
+    url: "https://cabinetdelile.vercel.app/",
+    image: "/demo/cabinet-de-lile.webp",
+    alt: "Page d’accueil du site Cabinet de l’Île, à Longeville-lès-Metz",
+    visible: true,
+  },
 ];
 
 /**
