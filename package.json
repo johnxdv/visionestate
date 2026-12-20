@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "demo:capture": "node scripts/demo-capture/index.mjs"
+    "demo:videos": "node scripts/demo-videos/index.mjs"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
@@ -23,7 +23,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
-    "playwright": "^1.66.0",
     "sharp": "^0.35.4",
     "tailwindcss": "^4",
     "typescript": "^5"

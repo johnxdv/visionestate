@@ -140,68 +140,73 @@ function Card({
             >
               <span className="demo-sheen" aria-hidden="true" />
 
-              <div className="demo-stage">
-                <figure className="demo-frame">
-                  <div className="demo-bar">
-                    <span className="flex gap-1.5" aria-hidden="true">
-                      <span className="demo-dot" />
-                      <span className="demo-dot" />
-                      <span className="demo-dot" />
-                    </span>
-                    <span className="truncate rounded-pill border border-line bg-page/70 px-2.5 py-1 text-[0.68rem] leading-none text-muted">
-                      {displayDomain(site.url)}
-                    </span>
+              <figure className="demo-figure">
+                <div className="demo-scene">
+                  <div className="demo-frame">
+                    <div className="demo-bar">
+                      <span className="flex gap-1.5" aria-hidden="true">
+                        <span className="demo-dot" />
+                        <span className="demo-dot" />
+                        <span className="demo-dot" />
+                      </span>
+                      <span className="truncate rounded-pill border border-line bg-page/70 px-2.5 py-1 text-[0.68rem] leading-none text-muted">
+                        {displayDomain(site.url)}
+                      </span>
+                    </div>
+
+                    <div className="demo-shot">
+                      {site.motion ? (
+                        <Reel
+                          slug={site.slug}
+                          kind="desktop"
+                          label={`Le site ${site.name} en lecture, vu sur ordinateur`}
+                        />
+                      ) : (
+                        <Image
+                          src={site.image}
+                          alt={site.alt}
+                          width={1600}
+                          height={1000}
+                          sizes="(min-width: 640px) 560px, 100vw"
+                          priority={eager}
+                          loading={eager ? "eager" : "lazy"}
+                          decoding="async"
+                        />
+                      )}
+                      <span className="demo-cue" aria-hidden="true">
+                        <span>Voir le site</span>
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="demo-shot">
-                    {site.motion ? (
-                      <Reel
-                        slug={site.slug}
-                        kind="desktop"
-                        label={`Introduction du site ${site.name}, vue sur ordinateur`}
-                      />
-                    ) : (
-                      <Image
-                        src={site.image}
-                        alt={site.alt}
-                        width={1600}
-                        height={1000}
-                        sizes="(min-width: 640px) 560px, 100vw"
-                        priority={eager}
-                        loading={eager ? "eager" : "lazy"}
-                        decoding="async"
-                      />
-                    )}
-                    <span className="demo-cue" aria-hidden="true">
-                      <span>Voir le site</span>
+                  {/* Le même site en version téléphone, posé devant la
+                      fenêtre : un seul regard donne les deux rendus. */}
+                  {site.motion ? (
+                    <span className="demo-phone">
+                      <span className="demo-phone-body">
+                        <span className="demo-phone-screen">
+                          <Reel
+                            slug={site.slug}
+                            kind="mobile"
+                            label={`Le site ${site.name} en lecture, vu sur téléphone`}
+                          />
+                        </span>
+                        <span className="demo-phone-island" aria-hidden="true" />
+                      </span>
                     </span>
-                  </div>
+                  ) : null}
+                </div>
 
-                  <figcaption className="demo-caption">
-                    <span className="truncate font-medium text-ink">
-                      {site.name}
-                    </span>
-                    <span className="shrink-0 text-muted/80">{site.city}</span>
-                    {isPreview(site.url) ? (
-                      <span className="demo-tag">en développement</span>
-                    ) : null}
-                  </figcaption>
-                </figure>
-
-                {/* Le même site, en version téléphone : posé devant la
-                    fenêtre, il donne le second rendu d'un seul regard. */}
-                {site.motion ? (
-                  <span className="demo-phone">
-                    <span className="demo-phone-screen">
-                      <Reel
-                        slug={site.slug}
-                        kind="mobile"
-                        label={`Introduction du site ${site.name}, vue sur téléphone`}
-                      />
-                    </span>
+                <figcaption className="demo-caption">
+                  <span className="truncate font-medium text-ink">
+                    {site.name}
                   </span>
-                ) : null}
-              </div>
+                  <span className="shrink-0 text-muted/80">{site.city}</span>
+                  {isPreview(site.url) ? (
+                    <span className="demo-tag">en développement</span>
+                  ) : null}
+                </figcaption>
+              </figure>
             </a>
           </div>
         </div>
