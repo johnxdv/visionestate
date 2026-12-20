@@ -9,6 +9,7 @@ import {
   type DemoSite,
 } from "@/data/demo-sites";
 import { VMark } from "@/components/v-mark";
+import { PhoneMock } from "@/components/phone-mock";
 
 /* ------------------------------------------------------------------ *
  * Les réalisations : une grille de deux colonnes de dalles de verre,
@@ -184,14 +185,13 @@ function Card({
                   {site.motion ? (
                     <span className="demo-phone">
                       <span className="demo-phone-body">
-                        <span className="demo-phone-screen">
+                        <PhoneMock statusDark={site.statusDark}>
                           <Reel
                             slug={site.slug}
                             kind="mobile"
                             label={`Le site ${site.name} en lecture, vu sur téléphone`}
                           />
-                        </span>
-                        <span className="demo-phone-island" aria-hidden="true" />
+                        </PhoneMock>
                       </span>
                     </span>
                   ) : null}

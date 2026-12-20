@@ -1053,7 +1053,7 @@
 
 .demo-scene {
   position: relative;
-  aspect-ratio: 1 / 0.72;
+  aspect-ratio: 1 / 0.675;
   border-radius: 20px;
   background:
     radial-gradient(
@@ -1123,69 +1123,211 @@
 }
 
 /* ---- Le téléphone --------------------------------------------------- *
- * Tranche claire, liseré lumineux, îlot de caméra : un appareil
- * générique, sans marque. Le flottement est porté par le corps et
- * l'avancée au survol par le conteneur : deux transformations sur le
- * même élément s'annuleraient.
+ * Un appareil générique, sans marque : châssis de titane, lunette
+ * noire fine, îlot de caméra, barre d'état et barre d'accueil. Tout
+ * est en pourcentage de la largeur du cadre, donc l'appareil reste
+ * juste à toutes les tailles de carte.
+ *
+ * Le flottement est porté par le corps et l'avancée au survol par le
+ * conteneur : deux transformations sur le même élément s'annulent.
  * ------------------------------------------------------------------ */
 .demo-phone {
   position: absolute;
   right: 2%;
-  bottom: 5.5%;
+  bottom: 4%;
   z-index: 4;
-  width: 26.5%;
-  aspect-ratio: 9 / 19.5;
+  width: 27%;
   transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .demo-phone-body {
-  --phone-radius: clamp(13px, 12%, 30px);
+  display: block;
+}
+
+.phone {
+  --bezel: 2.5%;
   position: relative;
   display: block;
-  height: 100%;
-  /* La tranche : 5 px sur une carte de bureau, jamais moins de 3,5 */
-  padding: clamp(3.5px, 3.4%, 6px);
-  border-radius: var(--phone-radius);
-  background: linear-gradient(
-    148deg,
-    #fbfaf8 0%,
-    #d7d3cb 38%,
-    #f3f1ec 62%,
-    #c9c5bd 100%
-  );
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
-    0 28px 44px -20px rgba(20, 23, 26, 0.38),
-    0 10px 22px -10px rgba(20, 23, 26, 0.22);
+  width: 100%;
+  aspect-ratio: 1 / 2.06;
+  border-radius: 17%/8.25%;
+  /* Deux ombres : une proche et nette qui pose l'appareil, une
+     lointaine et large qui le décolle du fond. */
+  filter: drop-shadow(0 3px 6px rgba(20, 23, 26, 0.26))
+    drop-shadow(0 26px 40px rgba(20, 23, 26, 0.26));
 }
 
-.demo-phone-screen {
+/* Le châssis : clair sur les arêtes, plus sombre au centre, avec un
+   liseré lumineux sur l'arête extérieure et un biseau intérieur. */
+.phone-rail {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      100deg,
+      #fdfdfc 0%,
+      #d9d5cd 14%,
+      #8f8b84 50%,
+      #d9d5cd 86%,
+      #fdfdfc 100%
+    );
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.9),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.4);
+}
+
+/* Boutons : une tranche de métal qui dépasse du châssis. */
+.phone-key {
+  position: absolute;
+  width: 1.6%;
+  border-radius: 1.5px;
+  background: linear-gradient(90deg, #8f8b84, #d9d5cd 60%, #a39e96);
+  box-shadow: 0 0.5px 1px rgba(20, 23, 26, 0.25);
+}
+
+.phone-key-action {
+  left: -1.4%;
+  top: 15%;
+  height: 4.6%;
+}
+
+.phone-key-up {
+  left: -1.4%;
+  top: 24%;
+  height: 7.4%;
+}
+
+.phone-key-down {
+  left: -1.4%;
+  top: 33.5%;
+  height: 7.4%;
+}
+
+.phone-key-power {
+  right: -1.4%;
+  top: 27%;
+  height: 10.5%;
+}
+
+/* La lunette noire, régulière, avec un reflet discret. */
+.phone-bezel {
+  position: absolute;
+  inset: 1.9%;
+  display: block;
+  border-radius: 15%/7.4%;
+  background: #08090b;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 1px 2px rgba(255, 255, 255, 0.1);
+}
+
+.phone-screen {
+  position: absolute;
+  inset: var(--bezel);
   display: block;
   overflow: hidden;
-  height: 100%;
-  border-radius: calc(var(--phone-radius) - 4px);
-  background-color: var(--color-panel);
+  border-radius: 13.5%/6.3%;
+  background-color: #0c0d0f;
 }
 
-.demo-phone .demo-reel {
+.phone-screen .demo-reel,
+.phone-screen img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-/* Îlot de caméra : posé sur l'écran, centré, discret. */
-.demo-phone-island {
+/* Barre d'état : discrète, blanche, posée sur la vidéo. */
+.phone-status {
   position: absolute;
-  top: 3.4%;
+  top: 2.6%;
+  left: 7%;
+  right: 7%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  opacity: 0.92;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* Vidéo claire sous la barre d'état : elle passe en noir. */
+.phone[data-status="dark"] .phone-status {
+  color: #0b0d10;
+  opacity: 0.8;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45);
+}
+
+.phone-time {
+  font-size: 9%;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.phone-icons {
+  width: 26%;
+  height: auto;
+}
+
+/* Îlot de caméra et sa lentille. */
+.phone-island {
+  position: absolute;
+  top: 1.6%;
   left: 50%;
-  z-index: 2;
-  width: 22%;
-  height: 1.5%;
-  min-height: 3px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 30%;
+  height: 4.4%;
+  padding-right: 8%;
   transform: translateX(-50%);
   border-radius: 9999px;
-  background-color: rgba(18, 20, 24, 0.82);
+  background: #050607;
+}
+
+.phone-lens {
+  display: block;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 32%, #2d3542, #080a0d 72%);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+}
+
+/* Le verre : un reflet en diagonale, assez pâle pour ne rien cacher. */
+.phone-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    114deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 18%,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0) 72%,
+    rgba(255, 255, 255, 0.06) 92%
+  );
+}
+
+.phone-home {
+  position: absolute;
+  bottom: 1.1%;
+  left: 50%;
+  z-index: 5;
+  width: 34%;
+  height: 0.55%;
+  min-height: 2px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.82);
 }
 
 @keyframes demo-phone-float {

@@ -32,6 +32,12 @@ export type DemoSite = {
    * ce qu'on fait quand un site n'a pas pu être filmé.
    */
   motion: boolean;
+  /**
+   * Barre d'état du téléphone en noir plutôt qu'en blanc. Vrai quand
+   * le haut de la vidéo mobile est clair : mesuré sur l'image
+   * d'attente, pas décidé à l'oeil.
+   */
+  statusDark?: boolean;
   /** Texte alternatif de la capture. */
   alt: string;
   /** false : la carte n'est pas rendue. */
@@ -107,6 +113,7 @@ export const DEMO_SITES: DemoSite[] = [
     url: "https://chabalimmo.vercel.app/",
     image: "/demo/chabal-immo.webp",
     motion: true,
+    statusDark: true,
     alt: "Page d’accueil du site Chabal Immobilier, à Marseille",
     visible: true,
   },
