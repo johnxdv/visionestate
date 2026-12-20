@@ -1072,12 +1072,81 @@
   background-color: var(--color-panel);
 }
 
-.demo-shot img {
+.demo-shot img,
+.demo-shot .demo-reel {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: top;
+}
+
+/* ---- Les films ------------------------------------------------------ *
+ * Rien ne se précharge et rien ne démarre seul : la grille lance la
+ * lecture quand la carte est à l'écran. Tant qu'un film n'a pas
+ * commencé, c'est son image d'aperçu qui est peinte, donc la carte
+ * n'est jamais vide, même si la lecture est refusée.
+ * ------------------------------------------------------------------ */
+.demo-reel {
+  background-color: var(--color-panel);
+  pointer-events: none;
+}
+
+/* ---- La scène : la fenêtre, et le téléphone posé devant ------------- */
+.demo-stage {
+  position: relative;
+}
+
+.demo-phone {
+  position: absolute;
+  right: 3.5%;
+  bottom: 2.5%;
+  z-index: 4;
+  display: block;
+  width: 15.5%;
+  min-width: 46px;
+  padding: 2.2%;
+  border-radius: 18%/8.5%;
+  background: linear-gradient(150deg, #2b3040, #171a22);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 18px 30px -12px rgba(20, 23, 26, 0.5),
+    0 6px 14px rgba(20, 23, 26, 0.18);
+  /* Au survol, le téléphone s'avance ; la fenêtre, elle, ne bouge
+     pas. C'est le seul écart de profondeur de la carte. */
+  transform: translate3d(0, 0, 0);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.demo-phone-screen {
+  display: block;
+  overflow: hidden;
+  border-radius: 13%/6%;
+  background-color: var(--color-panel);
+}
+
+.demo-phone .demo-reel {
+  display: block;
+  width: 100%;
+  aspect-ratio: 390 / 844;
+  object-fit: cover;
+  object-position: top;
+}
+
+@media (hover: hover) {
+  .demo-card:hover .demo-phone {
+    transform: translate3d(0, -7px, 0) scale(1.035);
+  }
+}
+
+/* Sous 640 px la carte occupe toute la largeur : le téléphone garde
+   sa part, donc il rétrécit avec elle, et reste posé au même coin. */
+@media (max-width: 639px) {
+  .demo-phone {
+    right: 4%;
+    bottom: 3%;
+    width: 17%;
+  }
 }
 
 /* « Voir le site » — posé sur la capture, révélé au survol. */
@@ -1587,6 +1656,12 @@
   /* La bande du reflet reste où elle est, hors cadre. */
   .demo-sheen {
     display: none;
+  }
+
+  /* Les films ne sont jamais lancés dans ce mode : l'aperçu tient la
+     carte, et le téléphone ne s'avance plus au survol. */
+  .demo-card:hover .demo-phone {
+    transform: none;
   }
 
   .sheen,

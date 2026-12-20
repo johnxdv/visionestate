@@ -56,6 +56,49 @@ const CURSOR_EASING = 0.28;
 const CURSOR_AIM = "calc(%X% - 48.5%), calc(%Y% - 91.3%)";
 /** Si l'observateur n'a rien déclenché, on montre tout. */
 const SAFETY_MS = 2000;
+/**
+ * Nombre de cartes qui jouent en même temps. Au delà, le décodage de
+ * deux films par carte se paie sur la fluidité du reste de la page :
+ * seules les cartes les plus proches du centre de l'écran tournent.
+ */
+const MAX_PLAYING = 3;
+
+/**
+ * Un film de carte. Rien n'est préchargé et rien ne démarre tout seul :
+ * l'aperçu tient la place, et la lecture est déclenchée depuis la
+ * grille quand la carte entre dans l'écran. Si le film ne peut pas
+ * partir, l'aperçu reste affiché, jamais un cadre vide.
+ *
+ * Les fichiers sont servis tels quels depuis public : ce sont des
+ * vidéos, elles n'ont rien à faire dans l'optimisation d'images.
+ */
+function Reel({
+  slug,
+  kind,
+  label,
+}: {
+  slug: string;
+  kind: "desktop" | "mobile";
+  label: string;
+}) {
+  const base = `/demo/${slug}/${kind}`;
+  return (
+    <video
+      className="demo-reel"
+      poster={`${base}-poster.webp`}
+      aria-label={label}
+      muted
+      loop
+      playsInline
+      preload="none"
+      tabIndex={-1}
+      data-demo-reel
+    >
+      <source src={`${base}.webm`} type="video/webm" />
+      <source src={`${base}.mp4`} type="video/mp4" />
+    </video>
+  );
+}
 
 function Card({
   site,
@@ -97,44 +140,68 @@ function Card({
             >
               <span className="demo-sheen" aria-hidden="true" />
 
-              <figure className="demo-frame">
-                <div className="demo-bar">
-                  <span className="flex gap-1.5" aria-hidden="true">
-                    <span className="demo-dot" />
-                    <span className="demo-dot" />
-                    <span className="demo-dot" />
-                  </span>
-                  <span className="truncate rounded-pill border border-line bg-page/70 px-2.5 py-1 text-[0.68rem] leading-none text-muted">
-                    {displayDomain(site.url)}
-                  </span>
-                </div>
+              <div className="demo-stage">
+                <figure className="demo-frame">
+                  <div className="demo-bar">
+                    <span className="flex gap-1.5" aria-hidden="true">
+                      <span className="demo-dot" />
+                      <span className="demo-dot" />
+                      <span className="demo-dot" />
+                    </span>
+                    <span className="truncate rounded-pill border border-line bg-page/70 px-2.5 py-1 text-[0.68rem] leading-none text-muted">
+                      {displayDomain(site.url)}
+                    </span>
+                  </div>
 
-                <div className="demo-shot">
-                  <Image
-                    src={site.image}
-                    alt={site.alt}
-                    width={1600}
-                    height={1000}
-                    sizes="(min-width: 640px) 560px, 100vw"
-                    priority={eager}
-                    loading={eager ? "eager" : "lazy"}
-                    decoding="async"
-                  />
-                  <span className="demo-cue" aria-hidden="true">
-                    <span>Voir le site</span>
-                  </span>
-                </div>
+                  <div className="demo-shot">
+                    {site.motion ? (
+                      <Reel
+                        slug={site.slug}
+                        kind="desktop"
+                        label={`Introduction du site ${site.name}, vue sur ordinateur`}
+                      />
+                    ) : (
+                      <Image
+                        src={site.image}
+                        alt={site.alt}
+                        width={1600}
+                        height={1000}
+                        sizes="(min-width: 640px) 560px, 100vw"
+                        priority={eager}
+                        loading={eager ? "eager" : "lazy"}
+                        decoding="async"
+                      />
+                    )}
+                    <span className="demo-cue" aria-hidden="true">
+                      <span>Voir le site</span>
+                    </span>
+                  </div>
 
-                <figcaption className="demo-caption">
-                  <span className="truncate font-medium text-ink">
-                    {site.name}
+                  <figcaption className="demo-caption">
+                    <span className="truncate font-medium text-ink">
+                      {site.name}
+                    </span>
+                    <span className="shrink-0 text-muted/80">{site.city}</span>
+                    {isPreview(site.url) ? (
+                      <span className="demo-tag">en développement</span>
+                    ) : null}
+                  </figcaption>
+                </figure>
+
+                {/* Le même site, en version téléphone : posé devant la
+                    fenêtre, il donne le second rendu d'un seul regard. */}
+                {site.motion ? (
+                  <span className="demo-phone">
+                    <span className="demo-phone-screen">
+                      <Reel
+                        slug={site.slug}
+                        kind="mobile"
+                        label={`Introduction du site ${site.name}, vue sur téléphone`}
+                      />
+                    </span>
                   </span>
-                  <span className="shrink-0 text-muted/80">{site.city}</span>
-                  {isPreview(site.url) ? (
-                    <span className="demo-tag">en développement</span>
-                  ) : null}
-                </figcaption>
-              </figure>
+                ) : null}
+              </div>
             </a>
           </div>
         </div>
@@ -158,10 +225,44 @@ export function DemoWall() {
       card.dataset.shown = "true";
     };
 
+    const reels = (card: HTMLElement) => [
+      ...card.querySelectorAll<HTMLVideoElement>("[data-demo-reel]"),
+    ];
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Mouvements réduits : on montre les cartes, et les films
+      // restent sur leur image d'aperçu. Rien ne se lance.
       for (const card of cards) show(card);
       return;
     }
+
+    // Les cartes à l'écran, rangées de la plus centrée à la plus
+    // lointaine : les premières jouent, les autres se reposent. Une
+    // lecture refusée par le navigateur n'est pas une erreur, l'aperçu
+    // tient la place.
+    const middle = () => {
+      const center = window.innerHeight / 2;
+      const live = cards
+        .filter((card) => card.dataset.paused !== "true")
+        .map((card) => {
+          const box = card.getBoundingClientRect();
+          return { card, gap: Math.abs(box.top + box.height / 2 - center) };
+        })
+        .sort((a, b) => a.gap - b.gap)
+        .slice(0, MAX_PLAYING)
+        .map((entry) => entry.card);
+
+      for (const card of cards) {
+        const playing = live.includes(card);
+        for (const reel of reels(card)) {
+          if (playing) {
+            if (reel.paused) reel.play().catch(() => {});
+          } else if (!reel.paused) {
+            reel.pause();
+          }
+        }
+      }
+    };
 
     // Filet : si l'observateur n'a rien déclenché au bout de deux
     // secondes, on montre tout plutôt que de laisser une page vide.
@@ -191,6 +292,8 @@ export function DemoWall() {
           if (card.getBoundingClientRect().top >= line) continue;
           show(card);
         }
+
+        middle();
       },
       { threshold: [0, 0.15] },
     );
@@ -200,6 +303,9 @@ export function DemoWall() {
     return () => {
       window.clearTimeout(safety);
       observer.disconnect();
+      for (const card of cards) {
+        for (const reel of reels(card)) reel.pause();
+      }
     };
   }, []);
 

@@ -24,8 +24,14 @@ export type DemoSite = {
    * donc la cible directement plutôt que de passer par la redirection.
    */
   captureUrl?: string;
-  /** Capture de l'intro, 1600x1000 (16/10). */
+  /** Capture de l'intro, 1600x1000 (16/10). Sert d'aperçu de repli. */
   image: string;
+  /**
+   * true : la carte joue les films de public/demo/<slug>/, produits
+   * par `npm run demo:capture`. false : elle garde la capture fixe,
+   * ce qu'on fait quand un site n'a pas pu être filmé.
+   */
+  motion: boolean;
   /** Texte alternatif de la capture. */
   alt: string;
   /** false : la carte n'est pas rendue. */
@@ -39,6 +45,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Nice",
     url: "https://domi-nice.vercel.app/",
     image: "/demo/domi-nice.webp",
+    motion: true,
     alt: "Page d’accueil du site Domi Nice Immobilier, à Nice",
     visible: true,
   },
@@ -48,6 +55,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Nancy",
     url: "https://xl-immo.vercel.app/",
     image: "/demo/xl-immo.webp",
+    motion: true,
     alt: "Page d’accueil du site XL Immobilier, à Nancy",
     visible: true,
   },
@@ -57,6 +65,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Amnéville",
     url: "https://www.proprio-access.fr/",
     image: "/demo/proprio-access.webp",
+    motion: true,
     alt: "Page d’accueil du site Proprio Access, à Amnéville",
     visible: true,
   },
@@ -66,6 +75,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Diebling",
     url: "https://www.immo-via.com/",
     image: "/demo/immovia.webp",
+    motion: true,
     alt: "Page d’accueil du site IMMOVIA, à Diebling",
     visible: true,
   },
@@ -75,6 +85,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Aix-en-Provence",
     url: "https://agence-ami.vercel.app/",
     image: "/demo/ami.webp",
+    motion: true,
     alt: "Page d’accueil du site ami aix marseille immobilier, à Aix-en-Provence",
     visible: true,
   },
@@ -85,6 +96,7 @@ export const DEMO_SITES: DemoSite[] = [
     url: "https://avis-de-valeur-carre.vercel.app/",
     captureUrl: "https://avis-de-valeur-carre.vercel.app/fr",
     image: "/demo/carre-dubouchage.webp",
+    motion: true,
     alt: "Page d’accueil du site Carré Dubouchage, à Nice",
     visible: true,
   },
@@ -94,6 +106,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Marseille",
     url: "https://chabalimmo.vercel.app/",
     image: "/demo/chabal-immo.webp",
+    motion: true,
     alt: "Page d’accueil du site Chabal Immobilier, à Marseille",
     visible: true,
   },
@@ -103,6 +116,7 @@ export const DEMO_SITES: DemoSite[] = [
     city: "Longeville-lès-Metz",
     url: "https://cabinetdelile.vercel.app/",
     image: "/demo/cabinet-de-lile.webp",
+    motion: true,
     alt: "Page d’accueil du site Cabinet de l’Île, à Longeville-lès-Metz",
     visible: true,
   },
